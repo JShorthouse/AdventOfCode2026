@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eo pipefail
 
-BUILD_ARGS="-O3 -pedantic -Wall -Wextra"
+BUILD_ARGS="-O3 --std=c++20 -pedantic -Wall -Wextra"
 
 mkdir -p bin
 
