@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <format>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <unordered_set>
@@ -108,41 +109,49 @@ std::string instructionToString(Instruction instruction) {
 }
 
 int main() {
-    // std::vector<Instruction> instructions = {{type : InstructionType::Append, arg1 : '9'},
-    //                                          {type : InstructionType::Multiply, arg1 : '9'},
-    //                                          {type : InstructionType::Divide, arg1 : '2'},
-    //                                          {type : InstructionType::Replace, arg1 : '1', arg2 : '9'},
-    //                                          {type : InstructionType::Octal},
-    //                                          {type : InstructionType::Backspace}};
+    std::ifstream input("input/05.txt");
+    if (!input.is_open()) {
+        throw std::invalid_argument("Failed to open file");
+    }
 
-    // TODO: add actual parsing of input instructions
-    std::vector<Instruction> instructions = {{type : InstructionType::Append, arg1 : '5'},
-                                             {type : InstructionType::Multiply, arg1 : '7'},
-                                             {type : InstructionType::Multiply, arg1 : '6'},
-                                             {type : InstructionType::Replace, arg1 : '1', arg2 : '9'},
-                                             {type : InstructionType::Octal},
-                                             {type : InstructionType::Backspace},
-                                             {type : InstructionType::Append, arg1 : '9'},
-                                             {type : InstructionType::Divide, arg1 : '2'},
-                                             {type : InstructionType::Replace, arg1 : '0', arg2 : '8'}};
+    // Parse input into list by manually splitting on brackets
+    std::vector<std::string> input_strings;
+    std::string cur_string;
+    char ch;
+    while (input.get(ch)) {
+        if (ch == '[') {
+            continue;
+        }
+        if (ch == ']') {
+            if (cur_string.length() > 0) {
+                input_strings.push_back(cur_string);
+                cur_string.clear();
+            }
+            continue;
+        } else if (ch != '\n' && ch != ' ') {
+            cur_string.push_back(ch);
+        }
+    }
 
-    // for (auto instruction : instructions) {
-    //     if (instruction.type == InstructionType::Append) {
-    //         std::cout << "Append instruction found" << std::endl;
-    //     }
-    // }
+    std::vector<Instruction> instructions;
 
-    std::string output = "0";
-    output = processInstruction(output, {type : InstructionType::Append, arg1 : '2'});
-    output = processInstruction(output, {type : InstructionType::Multiply, arg1 : '4'});
-    output = processInstruction(output, {type : InstructionType::Append, arg1 : '1'});
-    output = processInstruction(output, {type : InstructionType::Divide, arg1 : '2'});
-    output = processInstruction(output, {type : InstructionType::Octal});
-    output = processInstruction(output, {type : InstructionType::Backspace});
-    output = processInstruction(output, {type : InstructionType::Backspace});
-    // output = processInstruction(output, {type : InstructionType::Backspace});
-
-    std::cout << "'" << output << "'" << std::endl;
+    for (auto ins_str : input_strings) {
+        if (ins_str == "bksp") {
+            instructions.push_back({.type = Backspace});
+        } else if (ins_str == "oct") {
+            instructions.push_back({.type = Octal});
+        } else if (ins_str.length() == 1 && ins_str[0] >= '0' && ins_str[0] <= '9') {
+            instructions.push_back({.type = Append, .arg1 = ins_str[0]});
+        } else if (ins_str[0] == '*') {
+            instructions.push_back({.type = Multiply, .arg1 = ins_str[1]});
+        } else if (ins_str[0] == '/') {
+            instructions.push_back({.type = Divide, .arg1 = ins_str[1]});
+        } else if (ins_str.length() == 4 && ins_str[1] == '-' && ins_str[2] == '>') {
+            instructions.push_back({.type = Replace, .arg1 = ins_str[0], .arg2 = ins_str[3]});
+        } else {
+            throw std::invalid_argument("Unrecognised instruction: " + ins_str);
+        }
+    }
 
     for (auto instruction : instructions) {
         std::cout << instructionToString(instruction);
@@ -151,9 +160,9 @@ int main() {
 
     std::unordered_set<int> unique_results;
 
-    for (int i = 0; i < instructions.size(); i++) {
-        for (int j = 0; j < instructions.size(); j++) {
-            for (int k = 0; k < instructions.size(); k++) {
+    for (size_t i = 0; i < instructions.size(); i++) {
+        for (size_t j = 0; j < instructions.size(); j++) {
+            for (size_t k = 0; k < instructions.size(); k++) {
                 std::string output = "0";
                 output = processInstruction(output, instructions[i]);
                 output = processInstruction(output, instructions[j]);
@@ -166,18 +175,19 @@ int main() {
         }
     }
 
-    for (int i = 0; i < instructions.size(); i++) {
-        for (int j = 0; j < instructions.size(); j++) {
+    for (size_t i = 0; i < instructions.size(); i++) {
+        for (size_t j = 0; j < instructions.size(); j++) {
             std::string output = "0";
             output = processInstruction(output, instructions[i]);
             output = processInstruction(output, instructions[j]);
             std::cout << output << ": " << instructionToString(instructions[i]) << instructionToString(instructions[j])
                       << std::endl;
+
+            unique_results.insert(std::stoi(output));
         }
-        unique_results.insert(std::stoi(output));
     }
 
-    for (int i = 0; i < instructions.size(); i++) {
+    for (size_t i = 0; i < instructions.size(); i++) {
         std::string output = "0";
         output = processInstruction(output, instructions[i]);
         std::cout << output << ": " << instructionToString(instructions[i]) << std::endl;
@@ -187,7 +197,6 @@ int main() {
     int sum = 0;
 
     for (auto result : unique_results) {
-        std::cout << result << std::endl;
         sum += result;
     }
 
